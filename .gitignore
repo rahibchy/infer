@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+release/
+*.exe
+wordle_stats.json
+wordle_leaderboard.json
+.ipynb_checkpoints/
