@@ -8,7 +8,7 @@ Guess the hidden five-letter word in six tries. After each guess, tiles turn gre
 
 - Six-guess board with colour feedback and an on-screen keyboard that tracks used letters
 - Physical keyboard input as well as clickable keys; F11 for fullscreen
-- Sound effects for correct and incorrect guesses (pygame)
+- Sound effects for correct and incorrect guesses (pygame-ce)
 - Persistent stats: games played, wins, losses, current and best streak
 - Leaderboard of fastest solves, ranked by tries and time
 - 5,700+ word dictionary
@@ -21,7 +21,7 @@ pip install -r requirements.txt
 python wordle.py
 ```
 
-Requires Python 3.9+. Tkinter ships with the standard Windows and macOS Python installers.
+Requires Python 3.9 or later; tested on 3.12 and 3.14. If you installed an earlier version of this game, run `pip uninstall pygame` first, because the two packages clash. Tkinter ships with the standard Windows and macOS Python installers.
 
 ## Build the Windows executable
 
