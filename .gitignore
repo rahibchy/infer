@@ -9,3 +9,7 @@ release/
 wordle_stats.json
 wordle_leaderboard.json
 .ipynb_checkpoints/
+wordle_data.json
+wordle_data.json.tmp
+*.apk
+*.keystore

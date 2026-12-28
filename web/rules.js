@@ -1,0 +1,138 @@
+// Game rules and record keeping. Nothing in here touches the page, so it can be tested on its own.
+
+export const WORD_LENGTH = 5;
+export const MAX_GUESSES = 6;
+
+// Marks each letter "correct", "present" or "absent". A repeated letter is only
+// marked as many times as it appears in the answer.
+export function score(guess, answer) {
+  const marks = Array(WORD_LENGTH).fill("absent");
+  const left = {};
+  for (let i = 0; i < WORD_LENGTH; i++) {
+    if (guess[i] === answer[i]) marks[i] = "correct";
+    else left[answer[i]] = (left[answer[i]] || 0) + 1;
+  }
+  for (let i = 0; i < WORD_LENGTH; i++) {
+    if (marks[i] === "absent" && left[guess[i]] > 0) {
+      marks[i] = "present";
+      left[guess[i]]--;
+    }
+  }
+  return marks;
+}
+
+// The best mark seen so far for each letter, used to colour the keyboard.
+export function keyMarks(guesses, answer) {
+  const rank = { absent: 0, present: 1, correct: 2 };
+  const keys = {};
+  for (const guess of guesses) {
+    score(guess, answer).forEach((mark, i) => {
+      const letter = guess[i];
+      if (!(letter in keys) || rank[mark] > rank[keys[letter]]) keys[letter] = mark;
+    });
+  }
+  return keys;
+}
+
+const ORDINALS = ["1st", "2nd", "3rd", "4th", "5th"];
+
+// Hard mode: every hint shown so far has to be used. Returns what is wrong, or "".
+export function hardModeProblem(guess, guesses, answer) {
+  for (const earlier of guesses) {
+    const marks = score(earlier, answer);
+    for (let i = 0; i < WORD_LENGTH; i++) {
+      if (marks[i] === "correct" && guess[i] !== earlier[i]) {
+        return `${ORDINALS[i]} letter must be ${earlier[i].toUpperCase()}`;
+      }
+    }
+    const needed = {};
+    marks.forEach((mark, i) => {
+      if (mark !== "absent") needed[earlier[i]] = (needed[earlier[i]] || 0) + 1;
+    });
+    for (const [letter, count] of Object.entries(needed)) {
+      const has = [...guess].filter((l) => l === letter).length;
+      if (has < count) {
+        return `Guess must use ${letter.toUpperCase()}${count > 1 ? ` ${count} times` : ""}`;
+      }
+    }
+  }
+  return "";
+}
+
+// Returns the message to show if a guess can't be played, or "" if it can.
+export function guessProblem(guess, game, words) {
+  if (guess.length < WORD_LENGTH) return "Not enough letters";
+  if (!words.has(guess)) return "Not in the word list";
+  if (game.guesses.includes(guess)) return "Already tried";
+  return game.hard ? hardModeProblem(guess, game.guesses, game.answer) : "";
+}
+
+export function gameStatus(game) {
+  if (game.guesses.includes(game.answer)) return "won";
+  return game.guesses.length >= MAX_GUESSES ? "lost" : "playing";
+}
+
+// Picks an answer that hasn't come up recently.
+export function pickAnswer(answers, recent = [], random = Math.random) {
+  const fresh = answers.filter((word) => !recent.includes(word));
+  const pool = fresh.length ? fresh : answers;
+  return pool[Math.floor(random() * pool.length)];
+}
+
+export const emptyRecords = () => ({
+  games: 0, wins: 0, streak: 0, bestStreak: 0, tries: [0, 0, 0, 0, 0, 0], solves: [],
+});
+
+export function rankSolves(solves) {
+  return [...solves].sort((a, b) => a.tries - b.tries || a.seconds - b.seconds);
+}
+
+const SOLVES_KEPT = 50;
+
+export function recordGame(records, { won, tries, seconds, word, date }) {
+  const next = { ...records, tries: [...records.tries], games: records.games + 1 };
+  if (!won) return { ...next, streak: 0 };
+  next.wins++;
+  next.streak++;
+  next.bestStreak = Math.max(next.bestStreak, next.streak);
+  next.tries[tries - 1]++;
+  next.solves = rankSolves([...records.solves, { word, tries, seconds, date }]).slice(0, SOLVES_KEPT);
+  return next;
+}
+
+// Reads the two files the first desktop version saved.
+export function importOldRecords(stats, leaderboard) {
+  const records = emptyRecords();
+  if (stats && typeof stats === "object") {
+    records.games = stats.games || 0;
+    records.wins = stats.wins || 0;
+    records.streak = stats.current_streak || 0;
+    records.bestStreak = stats.max_streak || 0;
+  }
+  const solves = (Array.isArray(leaderboard) ? leaderboard : [])
+    .filter((e) => e && e.tries >= 1 && e.tries <= MAX_GUESSES && typeof e.word === "string")
+    .map((e) => ({
+      word: e.word.toLowerCase(), tries: e.tries, seconds: e.time_taken || 0, date: (e.datestamp || "").slice(0, 10),
+    }));
+  for (const solve of solves) records.tries[solve.tries - 1]++;
+  records.solves = rankSolves(solves).slice(0, SOLVES_KEPT);
+  return records;
+}
+
+export function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const pad = (n) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}
+
+const SQUARES = { correct: "\u{1F7E9}", present: "\u{1F7E8}", absent: "\u2B1C" };
+
+// The copyable result. It shows the pattern but never the word.
+export function shareText(game, seconds, title) {
+  const won = gameStatus(game) === "won";
+  const tries = `${won ? game.guesses.length : "X"}/${MAX_GUESSES}${game.hard ? "*" : ""}`;
+  const rows = game.guesses.map((g) => score(g, game.answer).map((mark) => SQUARES[mark]).join(""));
+  return [`${title} ${tries}${won ? ` in ${formatTime(seconds)}` : ""}`, "", ...rows].join("\n");
+}

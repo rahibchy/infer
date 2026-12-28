@@ -1,50 +1,58 @@
 # Wordle Desktop
 
-A Wordle-style word-guessing game for the desktop, written in Python with Tkinter and packaged as a standalone Windows `.exe` with PyInstaller.
+A Wordle-style word game for Windows, Android and iPhone. Guess the hidden five-letter word in six tries. After each guess the tiles turn green (right letter, right spot), yellow (right letter, wrong spot) or grey (not in the word).
 
-Guess the hidden five-letter word in six tries. After each guess, tiles turn green (right letter, right spot), yellow (right letter, wrong spot) or grey (not in the word).
+![The game on a computer in the light theme and on a phone in the dark theme](docs/screenshot.png)
+
+## Get it
+
+- **Windows:** download `wordle.exe` from [Releases](https://github.com/rahibchy/wordle-desktop/releases) and run it. There is nothing to install. Windows may warn about an unknown publisher because the file isn't signed: choose More info, then Run anyway.
+- **Android:** download `wordle.apk` from [Releases](https://github.com/rahibchy/wordle-desktop/releases) and open it on your phone. Android asks you to allow installs from your browser the first time.
+- **iPhone:** open [rahibchy.github.io/wordle-desktop](https://rahibchy.github.io/wordle-desktop/) in Safari, tap Share, then Add to Home Screen. It then opens full screen and works offline.
 
 ## Features
 
-- Six-guess board with colour feedback and an on-screen keyboard that tracks used letters
-- Physical keyboard input as well as clickable keys; F11 for fullscreen
-- Sound effects for correct and incorrect guesses (pygame-ce)
-- Persistent stats: games played, wins, losses, current and best streak
-- Leaderboard of fastest solves, ranked by tries and time
-- 5,700+ word dictionary
-- One-file Windows build with a custom icon
+- Tiles that flip, shake and bounce, with sound
+- Light and dark themes
+- Hard mode, where every hint has to be used in your next guess
+- A copyable result that shows your pattern without giving away the word
+- Wins, streaks, a chart of guesses per win, and your fastest solves
+- Your game is saved after every guess, so you can close it and carry on later
+- 1,230 everyday words as answers, and 5,677 words accepted as guesses
+- Works with a keyboard, mouse or touch. On Windows, F11 is fullscreen
 
-## Run from source
+## How it is put together
 
-```bash
-pip install -r requirements.txt
-python wordle.py
+The game is one web page in plain JavaScript, with no libraries. Each platform wraps the same files.
+
+```
+web/               the game: rules.js (rules), app.js (screen), words.js (word lists)
+desktop/           Windows app: Python and pywebview, saves to a file next to the .exe
+android/           Android app: one Java class around a WebView, and its build script
+tests/             tests for the rules and word lists
+earlier-versions/  the notebook drafts and the first desktop version
 ```
 
-Requires Python 3.9 or later; tested on 3.12 and 3.14. If you installed an earlier version of this game, run `pip uninstall pygame` first, because the two packages clash. Tkinter ships with the standard Windows and macOS Python installers.
-
-## Build the Windows executable
+## Run and build
 
 ```bash
+# tests (Node 22 or later)
+npm test
+
+# Windows app from source (Python 3.9 or later)
+pip install -r desktop/requirements.txt
+python desktop/wordle.py
+
+# Windows .exe, written to dist/
 pip install pyinstaller
-pyinstaller wordle.spec
+pyinstaller desktop/wordle.spec
 ```
 
-The executable is written to `dist/wordle.exe`. Word list and sounds are bundled inside it; stats and leaderboard files are saved next to the `.exe`.
+To build the Android app you need a JDK, the Android build tools and a signing key. `python android/build.py --help` lists the options.
 
 ## How it was built
 
-The game started as a Jupyter notebook and went through several iterations before becoming a desktop app. The notebooks in [`earlier-versions/`](earlier-versions) show that progression, from a first text-based draft to the 3.0 version with the full UI.
-
-## Project structure
-
-```
-wordle.py          game logic and Tkinter UI
-wordle.spec        PyInstaller build config
-words.txt          word list
-correct.wav, incorrect.wav, icon.ico
-earlier-versions/  notebook drafts (v1 to 3.0)
-```
+The game started as a Jupyter notebook, then became a Tkinter desktop app, and was rebuilt as a web page so that it could run on phones too. [`earlier-versions/`](earlier-versions) shows that progression.
 
 ## Note
 
