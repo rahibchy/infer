@@ -58,6 +58,7 @@ function placeTile(slot, letter, mark = "") {
 
 function drawBoard() {
   buildBoard();
+  showReady();
   state.game.guesses.forEach((guess, r) => {
     rules.score(guess, state.game.answer).forEach((mark, i) => placeTile(rows[r][i], guess[i], mark));
   });
@@ -129,13 +130,14 @@ function toast(text) {
 // ---------- Keyboard ----------
 
 function buildKeyboard() {
-  for (const line of ["qwertyuiop", "asdfghjkl", ">zxcvbnm<"]) {
+  for (const line of ["qwertyuiop", "asdfghjkl", "<zxcvbnm>"]) {
     const row = el("div", "keys");
     for (const char of line) {
       const name = { ">": "Enter", "<": "Backspace" }[char] || char;
-      const key = el("button", char === name ? "key" : "key wide", name === "Backspace" ? "" : name);
+      const key = el("button", char === name ? "key" : "key wide");
+      const cap = key.appendChild(el("span", "cap", name === "Backspace" ? "" : name));
       if (name === "Backspace") {
-        key.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
+        cap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12v14H9l-6-7zM12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
         key.setAttribute("aria-label", "Delete letter");
       }
       key.type = "button";
@@ -153,6 +155,11 @@ function buildKeyboard() {
     }
     $("keyboard").append(row);
   }
+}
+
+// Enter stands out once there is a full word to play.
+function showReady() {
+  keys.Enter.classList.toggle("ready", typed.length === rules.WORD_LENGTH);
 }
 
 function colourKeys() {
@@ -199,6 +206,7 @@ function press(name) {
     sound.tap();
     animate(tile, [{ transform: "scale(.7)" }, { transform: "scale(1.07)", offset: .6 }, { transform: "scale(1)" }], { duration: 130 });
   }
+  showReady();
 }
 
 async function submit() {
@@ -218,6 +226,7 @@ async function submit() {
   // halfway through a reveal can't lose it or undo it.
   const thisRound = round;
   typed = "";
+  showReady();
   game.guesses.push(guess);
   const result = status();
   const tries = game.guesses.length;

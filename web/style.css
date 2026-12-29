@@ -18,6 +18,8 @@
   --absent: #787c7e;
   --absent-edge: #585c5e;
   --bar: #787c7e;
+  --action: #ccd3d6;
+  --action-edge: #a9b2b6;
   --key-absent: #a3a9ac;
   --key-absent-edge: #8a9093;
   --shade: rgb(29 32 34 / .45);
@@ -37,6 +39,8 @@
   --absent: #34393c;
   --absent-edge: #222628;
   --bar: #6b7276;
+  --action: #3a4145;
+  --action-edge: #24292c;
   --key-absent: #25292c;
   --key-absent-edge: #1b1e20;
   --shade: rgb(0 0 0 / .6);
@@ -143,35 +147,48 @@ main { position: relative; flex: 1; min-height: 0; container-type: size; display
 
 /* Keyboard */
 
+/* Each row is 20 columns: a letter takes 2, Erase and Enter take 3. The buttons
+   touch each other and the gap is drawn inside them, so a tap between two keys
+   still lands on one. */
 #keyboard {
-  --key: clamp(40px, 7.4vh, 62px);
-  display: grid; gap: 9px;
-  width: 100%; max-width: 580px;
-  margin: 0 auto; padding: 8px 8px 16px;
+  --key: clamp(46px, 8.4vh, 66px);
+  --gap: 6px;
+  width: 100%; max-width: 620px;
+  margin: 0 auto; padding: 4px 5px 10px;
 }
-.keys { display: flex; gap: 6px; }
-.keys:nth-child(2) { padding: 0 5%; }
-.key {
-  flex: 1; min-width: 0; height: var(--key); padding: 0;
+.keys { display: grid; grid-template-columns: repeat(20, 1fr); }
+.key { grid-column: span 2; min-width: 0; height: calc(var(--key) + var(--gap) + 4px); padding: calc(var(--gap) / 2) calc(var(--gap) / 2) calc(var(--gap) / 2 + 4px); }
+.keys:nth-child(2) .key:first-child { grid-column: 2 / span 2; }
+.key.wide { grid-column: span 3; }
+.cap {
+  --edge: var(--tile-edge);
   display: grid; place-items: center;
-  border-radius: 7px;
-  background: var(--tile); box-shadow: 0 4px 0 var(--tile-edge);
-  font-size: 1.1rem; font-weight: 700; text-transform: uppercase;
-  transition: background-color .25s, box-shadow .06s, translate .06s;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--tile); box-shadow: 0 4px 0 var(--edge);
+  font-size: 1.3rem; font-weight: 700; text-transform: uppercase;
+  transition: background-color .25s, color .25s, box-shadow .06s, translate .06s;
 }
-.key.wide { flex: 1.55; font-size: .9rem; text-transform: none; }
-.key.correct { background: var(--correct); box-shadow: 0 4px 0 var(--correct-edge); }
-.key.present { background: var(--present); box-shadow: 0 4px 0 var(--present-edge); }
-.key.absent { background: var(--key-absent); box-shadow: 0 4px 0 var(--key-absent-edge); }
-:root[data-theme="dark"] .key.absent { color: #7d8488; }
-.key.down, .key:active { translate: 0 3px; box-shadow: 0 1px 0 var(--tile-edge); }
+.key.wide .cap { --edge: var(--action-edge); background: var(--action); font-size: 1rem; text-transform: none; }
+.key.wide.ready .cap { --edge: var(--soft); background: var(--ink); color: var(--bg); }
+.key.correct, .key.present, .key.absent { background: none; box-shadow: none; }
+.key.correct .cap { --edge: var(--correct-edge); background: var(--correct); }
+.key.present .cap { --edge: var(--present-edge); background: var(--present); }
+.key.absent .cap { --edge: var(--key-absent-edge); background: var(--key-absent); }
+:root[data-theme="dark"] .key.absent .cap { color: #7d8488; }
+.key.down .cap, .key:active .cap { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
+
+@media (max-width: 480px) {
+  #keyboard { --key: clamp(46px, 8.6vh, 72px); --gap: 4px; padding: 4px 2px 8px; }
+  .cap { border-radius: 7px; font-size: 1.4rem; }
+}
 
 /* A phone held sideways: board on the left, keyboard on the right */
 @media (max-height: 480px) and (min-width: 560px) {
   body { display: grid; grid-template: auto 1fr / 4fr 6fr; }
   header { grid-column: 2; max-width: none; }
   main { grid-area: 1 / 1 / 3 / 2; }
-  #keyboard { --key: min(58px, 19vh); align-self: end; }
+  #keyboard { --key: min(58px, 18vh); align-self: end; }
 }
 
 /* Panels */
