@@ -92,8 +92,43 @@ test("times", () => {
 test("copied result shows the pattern but not the word", () => {
   const text = r.shareText(game("crane", ["trace", "crane"], true), 83, "Wordle Desktop");
   assert.equal(text, "Wordle Desktop 2/6* in 1:23\n\n⬜🟩🟩🟨🟩\n🟩🟩🟩🟩🟩");
+  assert.ok(r.shareText(game("crane", ["trace"]), 1, "W", true).endsWith("⬜🟧🟧🟦🟧"));
   const lost = r.shareText(game("crane", ["slate", "stone", "grape", "brown", "money", "light"]), 83, "W");
   assert.ok(lost.startsWith("W X/6\n"));
+});
+
+test("everyone gets the same daily word, and none repeats", () => {
+  assert.equal(r.dayNumber(new Date(2026, 11, 29, 0, 1)), 1);
+  assert.equal(r.dayNumber(new Date(2026, 11, 29, 23, 59)), 1);
+  assert.equal(r.dayNumber(new Date(2027, 0, 1)), 4);
+  const words = ANSWERS.map((_, i) => r.dailyAnswer(i + 1, ANSWERS));
+  assert.equal(new Set(words).size, ANSWERS.length);
+  assert.ok(r.dailyAnswer(-5, ANSWERS)); // a device with the wrong date still gets a word
+});
+
+test("challenge links lead back to the word and don't show it", () => {
+  const codes = new Set([...GUESSES].map(r.challengeCode));
+  assert.equal(codes.size, GUESSES.size);
+  assert.equal(r.challengeWord(r.challengeCode("crane"), GUESSES), "crane");
+  assert.ok(!r.challengeCode("crane").includes("crane"));
+  assert.equal(r.challengeWord("nonsense", GUESSES), undefined);
+});
+
+test("counts the words still possible after each guess", () => {
+  const words = ["crane", "crate", "grape", "slate", "money"];
+  assert.deepEqual(r.wordsLeft(game("crane", ["slate", "crate", "crane"]), words), [2, 1, 1]);
+});
+
+test("says what was special about a win", () => {
+  const win = (records, tries, seconds) => r.recordGame(records, { won: true, tries, seconds, word: "crane", date: "" });
+  const one = win(r.emptyRecords(), 4, 50);
+  const two = win(one, 5, 50);
+  const three = win(two, 5, 60);
+  assert.equal(r.winNote(r.emptyRecords(), one), "Your first win");
+  assert.equal(r.winNote(one, two), "");
+  assert.equal(r.winNote(two, three), "New best streak: 3 wins");
+  assert.equal(r.winNote(two, win(two, 3, 90)), "Your best solve yet");
+  assert.equal(r.winNote({ ...two, bestStreak: 9 }, win({ ...two, bestStreak: 9 }, 5, 90)), "3 wins in a row");
 });
 
 test("word lists are clean", () => {

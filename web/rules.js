@@ -79,6 +79,44 @@ export function pickAnswer(answers, recent = [], random = Math.random) {
   return pool[Math.floor(random() * pool.length)];
 }
 
+// Days are counted from the first daily word, which was number 1 on 29 December 2026.
+export function dayNumber(date) {
+  return (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2026, 11, 28)) / 86400000;
+}
+
+// Everyone gets the same word on the same day, and none repeats until all have been used.
+// 487 shares no factor with the 1,230 answers. Changing the answer list changes every daily word.
+export function dailyAnswer(day, answers) {
+  const n = answers.length;
+  return answers[(((day * 487) % n) + n) % n];
+}
+
+// Hides a word from a glance at a challenge link. It is not meant to stop someone determined.
+export function challengeCode(word) {
+  const number = [...word].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 97, 0);
+  return ((number * 7654321 + 1234567) % 26 ** WORD_LENGTH).toString(36);
+}
+
+export const challengeWord = (code, words) => [...words].find((word) => challengeCode(word) === code);
+
+// How many words were still possible after each guess.
+export function wordsLeft(game, words) {
+  let left = [...words];
+  return game.guesses.map((guess) => {
+    const seen = score(guess, game.answer).join();
+    left = left.filter((word) => score(guess, word).join() === seen);
+    return left.length;
+  });
+}
+
+// What was special about a win, or "".
+export function winNote(before, after) {
+  if (after.wins === 1) return "Your first win";
+  if (before.solves.length && after.solves[0] !== before.solves[0]) return "Your best solve yet";
+  if (after.streak < 3) return "";
+  return after.bestStreak > before.bestStreak ? `New best streak: ${after.streak} wins` : `${after.streak} wins in a row`;
+}
+
 export const emptyRecords = () => ({
   games: 0, wins: 0, streak: 0, bestStreak: 0, tries: [0, 0, 0, 0, 0, 0], solves: [],
 });
@@ -128,11 +166,13 @@ export function formatTime(seconds) {
 }
 
 const SQUARES = { correct: "\u{1F7E9}", present: "\u{1F7E8}", absent: "\u2B1C" };
+const CONTRAST_SQUARES = { ...SQUARES, correct: "\u{1F7E7}", present: "\u{1F7E6}" };
 
 // The copyable result. It shows the pattern but never the word.
-export function shareText(game, seconds, title) {
+export function shareText(game, seconds, title, contrast) {
+  const squares = contrast ? CONTRAST_SQUARES : SQUARES;
   const won = gameStatus(game) === "won";
   const tries = `${won ? game.guesses.length : "X"}/${MAX_GUESSES}${game.hard ? "*" : ""}`;
-  const rows = game.guesses.map((g) => score(g, game.answer).map((mark) => SQUARES[mark]).join(""));
+  const rows = game.guesses.map((g) => score(g, game.answer).map((mark) => squares[mark]).join(""));
   return [`${title} ${tries}${won ? ` in ${formatTime(seconds)}` : ""}`, "", ...rows].join("\n");
 }

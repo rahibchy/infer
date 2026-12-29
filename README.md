@@ -13,10 +13,13 @@ A Wordle-style word game for Windows, Android and iPhone. Guess the hidden five-
 ## Features
 
 - Tiles that flip, shake and bounce, with sound, and vibration on Android
-- Light and dark themes
+- Light and dark themes, and high-contrast colours
+- A daily word that is the same for everyone, and unlimited play
+- Challenge a friend: pick a word and send them a link
+- After each game, how many words were still possible after each guess
 - Hard mode, where every hint has to be used in your next guess
 - A copyable result that shows your pattern without giving away the word
-- Wins, streaks, a chart of guesses per win, and your fastest solves
+- Wins, streaks, a chart of guesses per win, and your best solves
 - Your game is saved after every guess, so you can close it and carry on later
 - 1,230 everyday words as answers, and 5,677 words accepted as guesses
 - Works with a keyboard, mouse or touch. On Windows, F11 is fullscreen

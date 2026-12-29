@@ -13,6 +13,8 @@ const el = (tag, className = "", text = "") => {
 
 const MARK_WORDS = { correct: "right spot", present: "wrong spot", absent: "not in the word" };
 const RECENT_ANSWERS = 200;
+const MODES = { daily: "Daily", free: "Unlimited", challenge: "Friend" };
+const PUBLIC_PAGE = "https://rahibchy.github.io/wordle-desktop/"; // where links made in the Windows and Android apps lead
 
 let state;
 let typed = "";
@@ -22,6 +24,7 @@ let keys = {};
 let round = 0; // goes up with every new game, so old animations know to stop
 
 const status = () => rules.gameStatus(state.game);
+const today = () => rules.dayNumber(new Date());
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Does nothing on computers and iPhones, which can't vibrate from a web page.
 const buzz = (pattern) => state.settings.vibrate && navigator.vibrate?.(pattern);
@@ -88,7 +91,7 @@ function shake(slots) {
   }
 }
 
-function celebrate(slots) {
+function celebrate(slots, tries) {
   slots.forEach((slot, i) => {
     animate(slot.firstChild, [
       { transform: "translateY(0)" },
@@ -102,7 +105,7 @@ function celebrate(slots) {
   const colours = ["--correct", "--present", "--correct-edge"];
   slots.forEach((slot, i) => {
     const box = slot.getBoundingClientRect();
-    for (let n = 0; n < 9; n++) {
+    for (let n = 0; n < (7 - tries) * 3; n++) {
       const bit = el("span", "bit");
       const size = 6 + Math.random() * 8;
       const x = (Math.random() - .5) * 220;
@@ -161,9 +164,11 @@ function buildKeyboard() {
   }
 }
 
-// Enter stands out once there is a full word to play.
+// Enter stands out once there is a full word to play, or a new game to start.
 function showReady() {
-  keys.Enter.classList.toggle("ready", typed.length === rules.WORD_LENGTH);
+  const over = status() !== "playing" && !revealing;
+  keys.Enter.classList.toggle("ready", over || typed.length === rules.WORD_LENGTH);
+  keys.Enter.firstChild.textContent = over ? "New game" : "Enter";
 }
 
 function colourKeys() {
@@ -179,7 +184,7 @@ function colourKeys() {
 function onKeyDown(event) {
   if (event.ctrlKey || event.altKey || event.metaKey || document.querySelector("dialog[open]")) return;
   if (event.key === "Enter") {
-    if (event.repeat || document.activeElement?.closest("nav")) return;
+    if (event.repeat || document.activeElement?.closest("header")) return;
     event.preventDefault();
   }
   const name = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -193,7 +198,7 @@ function onKeyDown(event) {
 
 function press(name) {
   if (status() !== "playing") {
-    if (name === "Enter" && !revealing) newGame();
+    if (name === "Enter" && !revealing) playMode("free");
     return;
   }
   if (name === "Enter") return void submit();
@@ -235,12 +240,15 @@ async function submit() {
   game.guesses.push(guess);
   const result = status();
   const tries = game.guesses.length;
-  if (result !== "playing") {
-    clock.stop();
-    state.records = rules.recordGame(state.records, {
+  if (result !== "playing") clock.stop();
+  // A friend can pick any word, so challenges don't touch the player's own records.
+  if (result !== "playing" && game.mode !== "challenge") {
+    const before = state.records;
+    state.records = rules.recordGame(before, {
       won: result === "won", tries, seconds: Math.floor(game.seconds), word: game.answer,
       date: new Date().toLocaleDateString("en-CA"),
     });
+    if (result === "won") game.note = rules.winNote(before, state.records);
   }
   store.save(state);
 
@@ -249,6 +257,7 @@ async function submit() {
   await reveal(slots, guess, marks);
   if (thisRound !== round) return;
   revealing = false;
+  showReady();
   colourKeys();
   $("live").textContent = marks.map((mark, i) => `${guess[i]} ${MARK_WORDS[mark]}`).join(", ");
   if (result === "playing") return;
@@ -256,7 +265,7 @@ async function submit() {
   if (result === "won") {
     sound.win();
     buzz([30, 60, 30, 60, 90]);
-    celebrate(slots);
+    celebrate(slots, tries);
   } else {
     sound.lose();
     buzz(160);
@@ -265,17 +274,50 @@ async function submit() {
   if (thisRound === round) openStats();
 }
 
-function newGame() {
+// Puts a game on the board and keeps the current one for later.
+function show(game) {
+  clock.stop();
   round++;
   revealing = false;
   typed = "";
-  const answer = rules.pickAnswer(ANSWERS, state.recent);
-  state.recent = [...state.recent, answer].slice(-RECENT_ANSWERS);
-  state.game = { answer, guesses: [], hard: state.settings.hard, seconds: 0 };
+  if (state.game) state.parked[state.game.mode] = state.game;
+  delete state.parked[game.mode];
+  state.game = game;
+  if (!game.guesses.length) game.hard = state.settings.hard;
   store.save(state);
-  clock.stop();
+  $("mode").textContent = MODES[game.mode];
   clock.show();
   drawBoard();
+}
+
+const fresh = (mode, answer) => ({ mode, answer, guesses: [], seconds: 0 });
+const savedGame = (mode) => (state.game?.mode === mode ? state.game : state.parked[mode]);
+const inPlay = (game) => Boolean(game) && rules.gameStatus(game) === "playing";
+
+// The saved game in this mode if it can still be opened: today's daily word, or anything unfinished.
+function openGame(mode) {
+  const game = savedGame(mode);
+  return (mode === "daily" ? game?.day === today() : inPlay(game)) ? game : null;
+}
+
+function playMode(mode) {
+  const saved = openGame(mode);
+  if (saved) return show(saved);
+  if (mode === "daily") return show({ ...fresh(mode, rules.dailyAnswer(today(), ANSWERS)), day: today() });
+  const answer = rules.pickAnswer(ANSWERS, state.recent);
+  state.recent = [...state.recent, answer].slice(-RECENT_ANSWERS);
+  show(fresh("free", answer));
+}
+
+// Opens the word in a challenge link. The same link again carries on where it was left.
+function openChallengeLink() {
+  const word = rules.challengeWord(new URLSearchParams(location.hash.slice(1)).get("c"), GUESSES);
+  if (!word) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  const saved = savedGame("challenge");
+  show(saved?.answer === word ? saved : fresh("challenge", word));
+  toast("A friend picked this word");
+  return true;
 }
 
 // The clock starts with the first letter and pauses while the game is hidden.
@@ -323,9 +365,18 @@ function openStats() {
   $("stats-title").hidden = over;
   if (over) {
     const n = game.guesses.length;
-    $("outcome-title").textContent = result === "won"
-      ? `Solved in ${n} ${n === 1 ? "guess" : "guesses"}, ${rules.formatTime(game.seconds)}`
-      : "Out of guesses. The word was:";
+    const solved = `Solved in ${n} ${n === 1 ? "guess" : "guesses"}, ${rules.formatTime(game.seconds)}`;
+    $("outcome-title").textContent = result === "won" ? game.note || solved : "Out of guesses. The word was:";
+    $("outcome-detail").textContent = game.note ? solved : "";
+    $("again").textContent = game.mode === "free" ? "Play again" : "Play unlimited";
+    const left = rules.wordsLeft(game, ANSWERS.includes(game.answer) ? ANSWERS : GUESSES);
+    $("left").replaceChildren(...game.guesses.map((guess, i) => {
+      const item = el("li");
+      const marks = rules.score(guess, game.answer);
+      const note = guess === game.answer ? "Solved" : `${left[i].toLocaleString("en")} ${left[i] === 1 ? "word" : "words"}`;
+      item.append(...marks.map((mark, l) => el("span", `tile ${mark}`, guess[l])), el("span", "", note));
+      return item;
+    }));
     $("outcome-word").replaceChildren(...[...game.answer].map((l) => el("span", `tile ${result === "won" ? "correct" : ""}`, l)));
     $("copy").textContent = "Copy result";
   }
@@ -344,7 +395,7 @@ function openStats() {
 
   const most = Math.max(1, ...records.tries);
   $("tries").replaceChildren(...records.tries.map((count, i) => {
-    const item = el("li", over && result === "won" && game.guesses.length === i + 1 ? "now" : "");
+    const item = el("li", over && result === "won" && game.mode !== "challenge" && game.guesses.length === i + 1 ? "now" : "");
     const bar = el("i");
     bar.style.width = `${(count / most) * 82}%`;
     item.append(el("b", "", i + 1), bar, el("span", "", count));
@@ -366,27 +417,62 @@ function openSettings() {
   $("hard").checked = started ? state.game.hard : state.settings.hard;
   $("hard").disabled = started;
   $("hard-note").textContent = started ? "Can be changed when this game is over" : "Every hint must be used in your next guess";
+  $("contrast").checked = state.settings.contrast;
   $("sound").checked = state.settings.sound;
   $("vibrate").checked = state.settings.vibrate;
   document.querySelector(`#theme [value=${state.settings.theme}]`).checked = true;
   openPanel($("settings"));
 }
 
+function openGames() {
+  const status = { daily: "Everyone gets the same word today", free: "A new word whenever you like" };
+  for (const button of $("modes").children) {
+    const game = openGame(button.value);
+    let text = status[button.value];
+    if (game && !inPlay(game)) text = rules.gameStatus(game) === "won" ? `Solved in ${game.guesses.length}. New word tomorrow` : "Out of guesses. New word tomorrow";
+    else if (game?.guesses.length) text = `In progress, ${game.guesses.length} of ${rules.MAX_GUESSES} guesses used`;
+    button.lastElementChild.textContent = text || "Not started";
+    button.hidden = button.value === "challenge" && !game;
+  }
+  $("challenge-word").value = "";
+  $("challenge-note").textContent = "";
+  openPanel($("games"));
+}
+
+async function copyChallenge(event) {
+  event.preventDefault();
+  const word = $("challenge-word").value.trim().toLowerCase();
+  const note = $("challenge-note");
+  if (!GUESSES.has(word)) {
+    note.textContent = word.length < rules.WORD_LENGTH ? "Your word needs five letters" : "That isn't in the word list";
+    return;
+  }
+  const page = store.kind === "browser" ? location.origin + location.pathname : PUBLIC_PAGE;
+  const copied = await copyText(`${page}#c=${rules.challengeCode(word)}`, $("games"));
+  note.textContent = copied ? "Link copied. Now paste it to your friend." : "Couldn't copy the link";
+}
+
 async function copyResult() {
-  const text = rules.shareText(state.game, state.game.seconds, document.title);
+  const { game } = state;
+  const name = { daily: ` daily ${game.day}`, challenge: " challenge" }[game.mode] || "";
+  const copied = await copyText(rules.shareText(game, game.seconds, document.title + name, state.settings.contrast), $("stats"));
+  $("copy").textContent = copied ? "Copied" : "Couldn't copy";
+  setTimeout(() => { $("copy").textContent = "Copy result"; }, 1800);
+}
+
+async function copyText(text, panel) {
   let copied = true;
   try {
     await navigator.clipboard.writeText(text);
   } catch {
     const box = el("textarea", "sr");
     box.value = text;
-    $("stats").append(box);
+    panel.append(box);
     box.select();
     copied = document.execCommand("copy");
     box.remove();
   }
-  $("copy").textContent = copied ? "Copied" : "Couldn't copy";
-  setTimeout(() => { $("copy").textContent = "Copy result"; }, 1800);
+  return copied;
 }
 
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -394,6 +480,7 @@ function applyTheme() {
   const { theme } = state.settings;
   const dark = theme === "dark" || (theme === "auto" && systemDark.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.contrast = state.settings.contrast ? "high" : "";
   document.querySelector("meta[name=theme-color]").content = dark ? "#17191b" : "#eceff0";
   window.AndroidApp?.setDark(dark);
 }
@@ -410,20 +497,37 @@ function changeSettings(change) {
 
 async function start() {
   state = await store.load();
-  if (state.game && !ANSWERS.includes(state.game.answer)) state.game = null;
+  if (state.game && !GUESSES.has(state.game.answer)) state.game = null;
+  if (state.game) state.game.mode ??= "free"; // saved before there were modes
+  const firstTime = !state.game;
   sound.on = state.settings.sound;
   applyTheme();
   buildKeyboard();
-  if (!state.game || status() !== "playing") newGame();
-  else { drawBoard(); clock.show(); }
+  if (!openChallengeLink()) {
+    const mode = state.game?.mode;
+    if (mode && openGame(mode) && status() === "playing") show(state.game);
+    else playMode(openGame("daily") && !inPlay(openGame("daily")) ? "free" : "daily");
+  }
+  if (firstTime) openPanel($("help"));
 
   document.addEventListener("keydown", onKeyDown);
+  window.addEventListener("hashchange", () => { window.closePanel(); openChallengeLink(); });
+  $("open-games").addEventListener("click", openGames);
+  $("modes").addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (button) { $("games").close(); playMode(button.value); }
+  });
+  $("challenge").addEventListener("submit", copyChallenge);
+  $("open-help").addEventListener("click", () => { $("settings").close(); openPanel($("help")); });
+  $("start").addEventListener("click", () => $("help").close());
+  $("help").addEventListener("close", () => { if (state.game.mode === "challenge" && !state.game.guesses.length) toast("A friend picked this word"); });
   $("open-stats").addEventListener("click", openStats);
   $("open-settings").addEventListener("click", openSettings);
   $("copy").addEventListener("click", copyResult);
-  $("again").addEventListener("click", () => { $("stats").close(); newGame(); });
+  $("again").addEventListener("click", () => { $("stats").close(); playMode("free"); });
   $("theme").addEventListener("change", (e) => changeSettings({ theme: e.target.value }));
   $("hard").addEventListener("change", (e) => changeSettings({ hard: e.target.checked }));
+  $("contrast").addEventListener("change", (e) => changeSettings({ contrast: e.target.checked }));
   $("sound").addEventListener("change", (e) => changeSettings({ sound: e.target.checked }));
   $("vibrate").addEventListener("change", (e) => { changeSettings({ vibrate: e.target.checked }); buzz(25); });
   $("vibrate-row").hidden = !navigator.vibrate || !matchMedia("(pointer: coarse)").matches;
@@ -436,6 +540,7 @@ async function start() {
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { clock.stop(); store.save(state); }
+    else if (state.game.mode === "daily" && state.game.day !== today() && (!state.game.guesses.length || status() !== "playing")) playMode("daily");
     else if (state.game.seconds > 0) clock.start();
   });
 

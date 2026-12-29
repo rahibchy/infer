@@ -7,8 +7,9 @@ const desktop = new URLSearchParams(location.search).has("desktop");
 
 const fresh = () => ({
   records: emptyRecords(),
-  settings: { theme: "auto", hard: false, sound: true, vibrate: true },
+  settings: { theme: "auto", hard: false, sound: true, vibrate: true, contrast: false },
   game: null,
+  parked: {}, // unfinished or finished games in the other modes
   recent: [],
 });
 
