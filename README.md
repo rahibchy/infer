@@ -12,7 +12,7 @@ A Wordle-style word game for Windows, Android and iPhone. Guess the hidden five-
 
 ## Features
 
-- Tiles that flip, shake and bounce, with sound
+- Tiles that flip, shake and bounce, with sound, and vibration on Android
 - Light and dark themes
 - Hard mode, where every hint has to be used in your next guess
 - A copyable result that shows your pattern without giving away the word

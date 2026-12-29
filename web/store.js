@@ -7,7 +7,7 @@ const desktop = new URLSearchParams(location.search).has("desktop");
 
 const fresh = () => ({
   records: emptyRecords(),
-  settings: { theme: "auto", hard: false, sound: true },
+  settings: { theme: "auto", hard: false, sound: true, vibrate: true },
   game: null,
   recent: [],
 });

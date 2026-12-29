@@ -23,6 +23,8 @@ let round = 0; // goes up with every new game, so old animations know to stop
 
 const status = () => rules.gameStatus(state.game);
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Does nothing on computers and iPhones, which can't vibrate from a web page.
+const buzz = (pattern) => state.settings.vibrate && navigator.vibrate?.(pattern);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Runs an animation and waits for it. The timeout covers windows that are hidden
@@ -75,6 +77,7 @@ async function reveal(slots, guess, marks) {
     if (thisRound !== round) return;
     const turned = placeTile(slots[i], guess[i], mark);
     sound.flip(mark);
+    if (mark !== "absent") buzz(mark === "correct" ? 25 : 12);
     await animate(turned, [{ transform: edge }, { transform: flat }], { duration: 190 });
   }));
 }
@@ -145,6 +148,7 @@ function buildKeyboard() {
       key.addEventListener("pointerdown", (event) => {
         if (event.button) return;
         event.preventDefault();
+        buzz(12);
         press(name);
       });
       key.addEventListener("click", (event) => {
@@ -218,6 +222,7 @@ async function submit() {
   if (problem) {
     toast(problem);
     sound.no();
+    buzz([35, 50, 35]);
     shake(slots);
     return;
   }
@@ -250,9 +255,11 @@ async function submit() {
 
   if (result === "won") {
     sound.win();
+    buzz([30, 60, 30, 60, 90]);
     celebrate(slots);
   } else {
     sound.lose();
+    buzz(160);
   }
   await wait(result === "won" ? 1500 : 700);
   if (thisRound === round) openStats();
@@ -360,6 +367,7 @@ function openSettings() {
   $("hard").disabled = started;
   $("hard-note").textContent = started ? "Can be changed when this game is over" : "Every hint must be used in your next guess";
   $("sound").checked = state.settings.sound;
+  $("vibrate").checked = state.settings.vibrate;
   document.querySelector(`#theme [value=${state.settings.theme}]`).checked = true;
   openPanel($("settings"));
 }
@@ -417,6 +425,8 @@ async function start() {
   $("theme").addEventListener("change", (e) => changeSettings({ theme: e.target.value }));
   $("hard").addEventListener("change", (e) => changeSettings({ hard: e.target.checked }));
   $("sound").addEventListener("change", (e) => changeSettings({ sound: e.target.checked }));
+  $("vibrate").addEventListener("change", (e) => { changeSettings({ vibrate: e.target.checked }); buzz(25); });
+  $("vibrate-row").hidden = !navigator.vibrate || !matchMedia("(pointer: coarse)").matches;
   systemDark.addEventListener("change", applyTheme);
   for (const panel of document.querySelectorAll("dialog")) {
     panel.querySelector(".close").addEventListener("click", () => panel.close());
