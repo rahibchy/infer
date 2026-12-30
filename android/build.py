@@ -21,7 +21,7 @@ MIN_SDK = "24"
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 for name in ("jdk", "tools", "platform", "keystore", "password-file"):
     parser.add_argument(f"--{name}", type=Path, required=True)
-parser.add_argument("--out", type=Path, default=ROOT / "dist" / "hunch.apk")
+parser.add_argument("--out", type=Path, default=ROOT / "dist" / "infer.apk")
 args = parser.parse_args()
 
 java = args.jdk / "bin" / "java"

@@ -108,7 +108,7 @@ def window_place():
 def main():
     api = Api(data_folder())
     api._window = webview.create_window(
-        "Hunch",
+        "Infer",
         str(ROOT / "web" / "index.html") + "?desktop",
         js_api=api,
         min_size=(400, 540),

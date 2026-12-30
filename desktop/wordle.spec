@@ -13,7 +13,7 @@ exe = EXE(
     a.scripts,
     a.binaries,
     a.datas,
-    name='hunch',
+    name='infer',
     console=False,
     upx=False,
     icon=['icon.ico'],

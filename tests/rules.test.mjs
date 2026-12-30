@@ -90,8 +90,8 @@ test("times", () => {
 });
 
 test("copied result shows the pattern but not the word", () => {
-  const text = r.shareText(game("crane", ["trace", "crane"], true), 83, "Hunch");
-  assert.equal(text, "Hunch 2/6* in 1:23\n\n⬜🟩🟩🟨🟩\n🟩🟩🟩🟩🟩");
+  const text = r.shareText(game("crane", ["trace", "crane"], true), 83, "Infer");
+  assert.equal(text, "Infer 2/6* in 1:23\n\n⬜🟩🟩🟨🟩\n🟩🟩🟩🟩🟩");
   assert.ok(r.shareText(game("crane", ["trace"]), 1, "W", true).endsWith("⬜🟧🟧🟦🟧"));
   const lost = r.shareText(game("crane", ["slate", "stone", "grape", "brown", "money", "light"]), 83, "W");
   assert.ok(lost.startsWith("W X/6\n"));

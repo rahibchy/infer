@@ -14,7 +14,7 @@ const el = (tag, className = "", text = "") => {
 const MARK_WORDS = { correct: "right spot", present: "wrong spot", absent: "not in the word" };
 const RECENT_ANSWERS = 200;
 const MODES = { daily: "Daily", free: "Unlimited", challenge: "Friend" };
-const PUBLIC_PAGE = "https://rahibchy.github.io/hunch/"; // where links made in the Windows and Android apps lead
+const PUBLIC_PAGE = "https://rahibchy.github.io/infer/"; // where links made in the Windows and Android apps lead
 
 let state;
 let typed = "";

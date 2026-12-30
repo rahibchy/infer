@@ -1,6 +1,6 @@
 {
-  "name": "Hunch",
-  "short_name": "Hunch",
+  "name": "Infer",
+  "short_name": "Infer",
   "description": "Guess the five-letter word in six tries.",
   "start_url": "./",
   "scope": "./",

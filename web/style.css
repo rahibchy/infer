@@ -100,12 +100,7 @@ header {
 h1 { white-space: nowrap; font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; }
 h1 button { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 6px 0 0; border-radius: 10px; }
 h1 svg { width: 20px; margin-left: -6px; color: var(--soft); }
-.mark {
-  display: grid; place-items: center;
-  width: 27px; height: 27px; border-radius: 6px;
-  background: #4c8447; box-shadow: 0 3px 0 #376333; color: #fff;
-  font-size: 1rem; font-weight: 800; translate: 0 -1px;
-}
+.mark { width: 30px; height: 30px; }
 #timer { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--soft); }
 nav { display: flex; justify-content: flex-end; }
 nav button, .close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--soft); }
