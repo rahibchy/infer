@@ -2,7 +2,7 @@
 // else keeps it in the browser's own storage.
 import { emptyRecords, importOldRecords } from "./rules.js";
 
-const KEY = "wordle";
+export const KEY = "wordle";
 const desktop = new URLSearchParams(location.search).has("desktop");
 
 const fresh = () => ({

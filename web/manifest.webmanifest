@@ -1,6 +1,6 @@
 {
-  "name": "Wordle",
-  "short_name": "Wordle",
+  "name": "Hunch",
+  "short_name": "Hunch",
   "description": "Guess the five-letter word in six tries.",
   "start_url": "./",
   "scope": "./",

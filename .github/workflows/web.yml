@@ -28,6 +28,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # A new version number for every publish, so nobody is left on old files. grep fails the run if it wasn't set.
+      - run: sed -i "s/const VERSION = .*/const VERSION = \"$GITHUB_SHA\";/" web/sw.js && grep -q "$GITHUB_SHA" web/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

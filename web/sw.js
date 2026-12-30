@@ -1,5 +1,5 @@
 // Keeps a copy of the game on the device so it opens without a connection.
-// Change VERSION with every release, or people keep getting the old files.
+// The publish workflow puts the commit number in VERSION, so every release replaces the old files.
 const VERSION = "2.0.0";
 const CACHE = `wordle-${VERSION}`;
 const FILES = [

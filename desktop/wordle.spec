@@ -13,7 +13,7 @@ exe = EXE(
     a.scripts,
     a.binaries,
     a.datas,
-    name='wordle',
+    name='hunch',
     console=False,
     upx=False,
     icon=['icon.ico'],

@@ -1,4 +1,4 @@
-# Wordle Desktop
+# Hunch
 
 A Wordle-style word game for Windows, Android and iPhone. Guess the hidden five-letter word in six tries. After each guess the tiles turn green (right letter, right spot), yellow (right letter, wrong spot) or grey (not in the word).
 
@@ -6,9 +6,9 @@ A Wordle-style word game for Windows, Android and iPhone. Guess the hidden five-
 
 ## Get it
 
-- **Windows:** download `wordle.exe` from [Releases](https://github.com/rahibchy/wordle-desktop/releases) and run it. There is nothing to install. Windows may warn about an unknown publisher because the file isn't signed: choose More info, then Run anyway.
-- **Android:** download `wordle.apk` from [Releases](https://github.com/rahibchy/wordle-desktop/releases) and open it on your phone. Android asks you to allow installs from your browser the first time.
-- **iPhone:** open [rahibchy.github.io/wordle-desktop](https://rahibchy.github.io/wordle-desktop/) in Safari, tap Share, then Add to Home Screen. It then opens full screen and works offline.
+- **Windows:** download `hunch.exe` from [Releases](https://github.com/rahibchy/hunch/releases) and run it. There is nothing to install. Windows may warn about an unknown publisher because the file isn't signed: choose More info, then Run anyway.
+- **Android:** download `hunch.apk` from [Releases](https://github.com/rahibchy/hunch/releases) and open it on your phone. Android asks you to allow installs from your browser the first time.
+- **iPhone:** open [rahibchy.github.io/hunch](https://rahibchy.github.io/hunch/) in Safari, tap Share, then Add to Home Screen. It then opens full screen and works offline.
 
 ## Features
 

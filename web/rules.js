@@ -117,6 +117,19 @@ export function winNote(before, after) {
   return after.bestStreak > before.bestStreak ? `New best streak: ${after.streak} wins` : `${after.streak} wins in a row`;
 }
 
+// Another tab saved the game. Take its records, settings and other games, so this tab can't save old ones
+// over them. This tab keeps its own board unless the other one got further with the same word, or has a newer daily word.
+export function catchUp(mine, saved) {
+  const { mode, answer, day, guesses } = mine.game;
+  const theirs = saved.game?.mode === mode ? saved.game : saved.parked[mode];
+  const further = theirs?.day > day || (theirs?.answer === answer && theirs.day === day && theirs.guesses.length > guesses.length); // or a newer daily word
+  const parked = { ...saved.parked };
+  delete parked[mode];
+  if (saved.game && saved.game.mode !== mode) parked[saved.game.mode] = saved.game;
+  const records = saved.records.games >= mine.records.games ? saved.records : mine.records;
+  return { ...saved, records, parked, game: further ? theirs : mine.game };
+}
+
 export const emptyRecords = () => ({
   games: 0, wins: 0, streak: 0, bestStreak: 0, tries: [0, 0, 0, 0, 0, 0], solves: [],
 });

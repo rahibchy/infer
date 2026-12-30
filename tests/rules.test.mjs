@@ -90,8 +90,8 @@ test("times", () => {
 });
 
 test("copied result shows the pattern but not the word", () => {
-  const text = r.shareText(game("crane", ["trace", "crane"], true), 83, "Wordle Desktop");
-  assert.equal(text, "Wordle Desktop 2/6* in 1:23\n\n⬜🟩🟩🟨🟩\n🟩🟩🟩🟩🟩");
+  const text = r.shareText(game("crane", ["trace", "crane"], true), 83, "Hunch");
+  assert.equal(text, "Hunch 2/6* in 1:23\n\n⬜🟩🟩🟨🟩\n🟩🟩🟩🟩🟩");
   assert.ok(r.shareText(game("crane", ["trace"]), 1, "W", true).endsWith("⬜🟧🟧🟦🟧"));
   const lost = r.shareText(game("crane", ["slate", "stone", "grape", "brown", "money", "light"]), 83, "W");
   assert.ok(lost.startsWith("W X/6\n"));
@@ -138,4 +138,24 @@ test("word lists are clean", () => {
   for (const word of GUESSES) assert.match(word, /^[a-z]{5}$/);
   for (const word of ["aargh", "zowie", "wafts", "ville", "jowls"]) assert.ok(!ANSWERS.includes(word));
   for (const word of ["gipsy", "gypsy", "idiot", "moron", "bitch", "whore"]) assert.ok(!GUESSES.has(word));
+});
+
+test("an older tab takes on what another tab saved, so it can't save over it", () => {
+  const state = (guesses, games, more = {}) => ({
+    game: { mode: "daily", day: 3, answer: "crane", guesses },
+    parked: {}, records: { ...r.emptyRecords(), games, wins: games }, ...more,
+  });
+  const stale = state(["slate"], 4);
+  const after = r.catchUp(stale, state(["slate", "crane"], 5));
+  assert.equal(after.records.games, 5);
+  assert.deepEqual(after.game.guesses, ["slate", "crane"]); // finished elsewhere, so it can't be played and counted again
+
+  const free = { mode: "free", answer: "stone", guesses: ["solid"] };
+  const other = r.catchUp(stale, state(["crane"], 5, { game: free, parked: { daily: stale.game } }));
+  assert.equal(other.game, stale.game); // this tab stays on its own board
+  assert.equal(other.parked.free, free); // and keeps the other tab's
+  assert.equal(r.catchUp(stale, state([], 0)).records.games, 4); // never goes backwards
+
+  const today = { mode: "daily", day: 4, answer: "stone", guesses: ["stone"] };
+  assert.equal(r.catchUp(stale, state([], 5, { game: today })).game, today); // yesterday's board gives way to today's
 });

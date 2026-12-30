@@ -267,6 +267,7 @@ dialog h2 + p { margin-top: 8px; }
 #challenge button { height: 46px; padding: 0 20px; border-radius: 9px; font-weight: 700; }
 #challenge-note { min-height: 1.4em; }
 #help .actions, #settings .actions { margin-top: 24px; }
+@media (hover: none) { #start:focus-visible { outline: none; } } /* it is focused on opening, which phones would show as a stray ring */
 
 #totals { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1.3fr; gap: 8px; margin-top: 14px; }
 #totals div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
@@ -294,7 +295,7 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
 .choices :checked + span { background: var(--tile); box-shadow: 0 2px 0 var(--tile-edge); color: var(--ink); }
 .choices :focus-visible + span { outline: 3px solid var(--correct); outline-offset: 2px; }
 
-.toggle { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 58px; border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; }
 .toggle small { display: block; font-size: .875rem; font-weight: 400; color: var(--soft); }
 .toggle input {
   appearance: none; -webkit-appearance: none; flex: none;

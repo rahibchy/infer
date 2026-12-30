@@ -1,6 +1,6 @@
 import * as rules from "./rules.js";
 import { ANSWERS, GUESSES } from "./words.js";
-import { store } from "./store.js";
+import { store, KEY } from "./store.js";
 import { sound } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
@@ -14,7 +14,7 @@ const el = (tag, className = "", text = "") => {
 const MARK_WORDS = { correct: "right spot", present: "wrong spot", absent: "not in the word" };
 const RECENT_ANSWERS = 200;
 const MODES = { daily: "Daily", free: "Unlimited", challenge: "Friend" };
-const PUBLIC_PAGE = "https://rahibchy.github.io/wordle-desktop/"; // where links made in the Windows and Android apps lead
+const PUBLIC_PAGE = "https://rahibchy.github.io/hunch/"; // where links made in the Windows and Android apps lead
 
 let state;
 let typed = "";
@@ -309,7 +309,8 @@ function playMode(mode) {
   show(fresh("free", answer));
 }
 
-// Opens the word in a challenge link. The same link again carries on where it was left.
+// Opens the word in a challenge link. The same link again carries on where it was left, but only one friend
+// game is kept, so opening a different link drops an unfinished one.
 function openChallengeLink() {
   const word = rules.challengeWord(new URLSearchParams(location.hash.slice(1)).get("c"), GUESSES);
   if (!word) return false;
@@ -318,6 +319,18 @@ function openChallengeLink() {
   show(saved?.answer === word ? saved : fresh("challenge", word));
   toast("A friend picked this word");
   return true;
+}
+
+// Runs when another tab saves. Nothing is saved from here, or the two tabs would keep answering each other.
+async function onOtherTab(event) {
+  if (event.key !== KEY || !event.newValue) return;
+  const next = rules.catchUp(state, await store.load());
+  const moved = next.game !== state.game;
+  if (moved) { clock.stop(); round++; revealing = false; typed = ""; }
+  state = next;
+  sound.on = state.settings.sound;
+  applyTheme();
+  if (moved) { clock.show(); drawBoard(); }
 }
 
 // The clock starts with the first letter and pauses while the game is hidden.
@@ -366,7 +379,7 @@ function openStats() {
   if (over) {
     const n = game.guesses.length;
     const solved = `Solved in ${n} ${n === 1 ? "guess" : "guesses"}, ${rules.formatTime(game.seconds)}`;
-    $("outcome-title").textContent = result === "won" ? game.note || solved : "Out of guesses. The word was:";
+    $("outcome-title").textContent = result === "won" ? game.note || solved : "Out of guesses. It was:";
     $("outcome-detail").textContent = game.note ? solved : "";
     $("again").textContent = game.mode === "free" ? "Play again" : "Play unlimited";
     const left = rules.wordsLeft(game, ANSWERS.includes(game.answer) ? ANSWERS : GUESSES);
@@ -511,6 +524,7 @@ async function start() {
   if (firstTime) openPanel($("help"));
 
   document.addEventListener("keydown", onKeyDown);
+  window.addEventListener("storage", onOtherTab);
   window.addEventListener("hashchange", () => { window.closePanel(); openChallengeLink(); });
   $("open-games").addEventListener("click", openGames);
   $("modes").addEventListener("click", (e) => {

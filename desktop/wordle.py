@@ -11,6 +11,7 @@ import webview
 
 FROZEN = getattr(sys, "frozen", False)
 ROOT = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parent.parent
+# Saves keep the old name so that nobody loses their results.
 DATA_NAME = "wordle_data.json"
 
 
@@ -107,7 +108,7 @@ def window_place():
 def main():
     api = Api(data_folder())
     api._window = webview.create_window(
-        "Wordle",
+        "Hunch",
         str(ROOT / "web" / "index.html") + "?desktop",
         js_api=api,
         min_size=(400, 540),
