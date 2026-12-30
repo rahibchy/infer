@@ -28,6 +28,9 @@ const today = () => rules.dayNumber(new Date());
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Does nothing on computers and iPhones, which can't vibrate from a web page.
 const buzz = (pattern) => state.settings.vibrate && navigator.vibrate?.(pattern);
+// A friend can pick any accepted word. The game itself only picks everyday ones.
+const pool = (game) => (game.mode === "challenge" ? [...GUESSES] : ANSWERS);
+const countWords = (n) => `${n.toLocaleString("en")} ${n === 1 ? "word" : "words"}`;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Runs an animation and waits for it. The timeout covers windows that are hidden
@@ -133,6 +136,13 @@ function toast(text) {
   toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1700);
 }
 
+function showHint(event) {
+  if (event.detail) event.currentTarget.blur(); // after a click, Enter should play the word, not ask again
+  if (revealing) return; // the count would give away tiles that are still turning
+  const { game } = state;
+  toast(`${countWords(rules.wordsLeft(game, pool(game)).at(-1) ?? pool(game).length)} still possible`);
+}
+
 // ---------- Keyboard ----------
 
 function buildKeyboard() {
@@ -168,6 +178,7 @@ function buildKeyboard() {
 function showReady() {
   const over = status() !== "playing" && !revealing;
   keys.Enter.classList.toggle("ready", over || typed.length === rules.WORD_LENGTH);
+  $("hint").disabled = over;
   keys.Enter.firstChild.textContent = over ? "New game" : "Enter";
 }
 
@@ -382,11 +393,11 @@ function openStats() {
     $("outcome-title").textContent = result === "won" ? game.note || solved : "Out of guesses. It was:";
     $("outcome-detail").textContent = game.note ? solved : "";
     $("again").textContent = game.mode === "free" ? "Play again" : "Play unlimited";
-    const left = rules.wordsLeft(game, ANSWERS.includes(game.answer) ? ANSWERS : GUESSES);
+    const left = rules.wordsLeft(game, pool(game));
     $("left").replaceChildren(...game.guesses.map((guess, i) => {
       const item = el("li");
       const marks = rules.score(guess, game.answer);
-      const note = guess === game.answer ? "Solved" : `${left[i].toLocaleString("en")} ${left[i] === 1 ? "word" : "words"}`;
+      const note = guess === game.answer ? "Solved" : countWords(left[i]);
       item.append(...marks.map((mark, l) => el("span", `tile ${mark}`, guess[l])), el("span", "", note));
       return item;
     }));
@@ -526,6 +537,7 @@ async function start() {
   document.addEventListener("keydown", onKeyDown);
   window.addEventListener("storage", onOtherTab);
   window.addEventListener("hashchange", () => { window.closePanel(); openChallengeLink(); });
+  $("hint").addEventListener("click", showHint);
   $("open-games").addEventListener("click", openGames);
   $("modes").addEventListener("click", (e) => {
     const button = e.target.closest("button");

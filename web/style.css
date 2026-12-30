@@ -106,6 +106,9 @@ nav { display: flex; justify-content: flex-end; }
 nav button, .close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--soft); }
 @media (hover: hover) { nav button:hover, .close:hover { background: var(--well); color: var(--ink); } }
 
+nav button:disabled { opacity: .35; pointer-events: none; }
+@media (max-width: 374px) { nav button { width: 38px; } h1 svg { display: none; } }
+
 /* Board */
 
 main { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }

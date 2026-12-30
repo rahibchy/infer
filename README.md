@@ -16,6 +16,7 @@ A Wordle-style word game for Windows, Android and iPhone. Guess the hidden five-
 - Light and dark themes, and high-contrast colours
 - A daily word that is the same for everyone, and unlimited play
 - Challenge a friend: pick a word and send them a link
+- A hint button that tells you how many words are still possible
 - After each game, how many words were still possible after each guess
 - Hard mode, where every hint has to be used in your next guess
 - A copyable result that shows your pattern without giving away the word
